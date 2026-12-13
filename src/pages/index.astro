@@ -15,6 +15,7 @@ const navGuide = guides.find((guide) => guide.slug.includes('nav'))
 const partnerGuide = guides.find((guide) => guide.slug.includes('partner'))
 const assessmentEndpoint = import.meta.env.PUBLIC_ASSESSMENT_ENDPOINT || '/api/assessment'
 const newsletterEndpoint = import.meta.env.PUBLIC_NEWSLETTER_ENDPOINT || '/api/newsletter'
+const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY
 const pollEndpoint = import.meta.env.PUBLIC_POLL_ENDPOINT || (import.meta.env.DEV ? 'https://erpsearch.com.au/api/poll' : '/api/poll')
 const pollBrandAssets = {
   'Business Central / NAV': '/brands/business-central-nav.svg',
@@ -632,7 +633,7 @@ const homeMeta = getListPageMeta('home')
           lessons, and practical checklists.
         </p>
       </div>
-      <form class="newsletter-box js-newsletter-form" data-endpoint={newsletterEndpoint} novalidate>
+      <form class="newsletter-box js-newsletter-form" data-endpoint={newsletterEndpoint}>
         <h3 class="title-with-icon">
           <span class="tile-icon tile-icon-green" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16v10H4z" stroke="currentColor" stroke-width="1.8"/><path d="M5 8l7 6 7-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -644,13 +645,19 @@ const homeMeta = getListPageMeta('home')
           <input type="email" name="email" autocomplete="email" placeholder="Work email" required />
         </label>
         <input class="form-honeypot" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-        <button class="btn btn-primary" type="submit">Get the weekly brief</button>
+        {turnstileSiteKey && (
+          <div id="newsletter-turnstile" class="cf-turnstile" data-sitekey={turnstileSiteKey}
+            data-action="newsletter" data-appearance="interaction-only" data-size="flexible"></div>
+        )}
+        <button class="btn btn-primary" type="submit" disabled={!turnstileSiteKey}>Get the weekly brief</button>
         <p class="editorial-toolbar">Weekly brief covers releases, buyer questions, and implementation lessons.</p>
-        <p class="form-status" role="status" aria-live="polite"></p>
+        <p class="form-status" role="status" aria-live="polite">{!turnstileSiteKey && "Newsletter signup is temporarily unavailable."}</p>
       </form>
     </div>
   </section>
 </SiteLayout>
+
+{turnstileSiteKey && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
 
 <script is:inline define:vars={{pollEndpoint, pollBrandAssets}}>
   (() => {
@@ -883,37 +890,34 @@ const homeMeta = getListPageMeta('home')
   function setupNewsletter() {
     const form = document.querySelector('.js-newsletter-form');
     if (!form) return;
+    const widget = form.querySelector('#newsletter-turnstile');
+    if (!widget) return;
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const endpoint = form.dataset.endpoint || newsletterEndpoint;
-      if (!endpoint) {
-        setStatus(form, 'Newsletter endpoint is not configured yet.', true);
-        return;
-      }
+      if (form.querySelector('button[type="submit"]').disabled) return;
       const data = new FormData(form);
       if (asText(data.get('website'))) return;
 
-      const payload = {
-        type: 'newsletter',
-        email: asText(data.get('email')),
-        page: window.location.href,
-        submittedAt: new Date().toISOString(),
-      };
-
-      if (!payload.email) {
-        setStatus(form, 'Please enter your work email.', true);
+      const turnstileToken = asText(data.get('cf-turnstile-response'));
+      if (!turnstileToken) {
+        setStatus(form, window.turnstile
+          ? 'Please wait for verification or complete the check below the email field.'
+          : 'Verification could not load. Refresh the page and try again.', true);
         return;
       }
 
       try {
         setBusy(form, true);
-        await postPayload(endpoint, payload);
+        const endpoint = form.dataset.endpoint || newsletterEndpoint;
+        await postPayload(endpoint, {email: asText(data.get('email')), turnstileToken});
         form.reset();
-        setStatus(form, 'Subscribed. You will receive the next ERP brief.');
+        setStatus(form, 'Check your inbox and click the confirmation link to subscribe.');
       } catch (error) {
-        setStatus(form, 'Subscription failed. Please try again.', true);
+        setStatus(form, 'Signup could not be completed. Please try again.', true);
       } finally {
         setBusy(form, false);
+        window.turnstile?.reset('#newsletter-turnstile');
       }
     });
   }

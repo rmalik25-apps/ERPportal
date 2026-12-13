@@ -2,39 +2,30 @@
 
 ## Brevo newsletter integration
 
-Production newsletter signup now uses Brevo when these server-side Cloudflare
-Pages variables are set:
+The newsletter form requires a Cloudflare Turnstile check before the Pages
+Function requests a Brevo double opt-in email. Brevo adds the contact to the
+newsletter list after the recipient clicks the confirmation link.
 
-- `BREVO_API_KEY`: encrypted secret, Contacts access only.
-- `BREVO_LIST_ID`: `3` (ERP Search Newsletter).
+Configure these values in Cloudflare Pages before deploying:
 
-The endpoint creates or updates the contact and adds it to the list without
-clearing any existing unsubscribe/blocklist status. Existing Google Sheet and
-notification delivery continues as a best-effort backup after Brevo succeeds.
-Without Brevo configuration, the original webhook-only flow remains available.
-Redeploy after changing production variables. Never use a `PUBLIC_` prefix for
-the API key.
+- `PUBLIC_TURNSTILE_SITE_KEY`: build variable for a Managed Turnstile widget.
+  Authorize each hostname serving the form, including any preview used for testing.
+- `TURNSTILE_SECRET_KEY`: encrypted runtime secret for the same widget.
+- `BREVO_API_KEY`: encrypted runtime secret with Contacts access.
+- `BREVO_LIST_ID`: runtime variable, `3` for ERP Search Newsletter.
+- `BREVO_DOI_TEMPLATE_ID`: runtime variable for the active Brevo confirmation
+  template. Include the confirmation link using `{{ params.DOIurl }}`.
 
-This connects list capture only. It does not send a confirmation, welcome email,
-or newsletter. Configure and test those separately in Brevo. This initial
-integration is single opt-in; double opt-in requires a separate confirmation flow.
-Existing Google Sheet subscribers are not automatically imported.
+Verify in a configured preview with an address you control. Confirm that the
+email arrives, that the address is absent from the newsletter list before
+clicking, and that the click adds it to the list and returns to the website.
+Also verify that the form rejects missing or expired Turnstile verification.
 
-To verify production, submit a controlled test address through the website and
-confirm that it appears in list 3 and the backup Google Sheet. Do not use a real
-subscriber's address for testing. API keys expire; renew before their configured
-expiry and check Brevo's inactivity expiry rules if signup volume is low.
-
-This project now uses the architecture:
-
-`Website -> /api/* (Cloudflare Pages Functions) -> Google Apps Script Web App -> Google Sheet`
-
-The frontend posts to:
-
-- `/api/assessment`
-- `/api/newsletter`
-
-Those endpoints validate input and relay to Apps Script.
+Brevo is the subscription record. Website signup requests no longer write to
+the backup newsletter sheet or send its admin notification because those
+actions previously ran before email ownership was verified. Existing sheet
+records remain available. The Apps Script below supports assessment intake
+and includes the legacy newsletter branch for reference.
 
 ## 1) Create the Google Sheet
 
@@ -180,12 +171,7 @@ In Cloudflare Pages project settings (`Settings` -> `Environment variables`), ad
 - `GOOGLE_APPS_SCRIPT_URL` = your web app URL
 - `LEAD_WEBHOOK_SHARED_SECRET` = optional secret string
 
-Optional overrides:
-
-- `ASSESSMENT_WEBHOOK_URL`
-- `NEWSLETTER_WEBHOOK_URL`
-
-If those are empty, both forms use `GOOGLE_APPS_SCRIPT_URL`.
+Set `ASSESSMENT_WEBHOOK_URL` to override `GOOGLE_APPS_SCRIPT_URL` for assessment submissions.
 
 ## 4) Frontend endpoint config
 
@@ -207,4 +193,4 @@ You generally do not need to change these.
 `astro dev` does not run Cloudflare Pages Functions directly.
 
 For local UI testing, forms will show an error unless you set temporary public endpoints.
-In production on Cloudflare Pages, `/api/assessment` and `/api/newsletter` will work.
+In production on Cloudflare Pages, assessment requests use Apps Script and newsletter requests use the Brevo confirmation flow described above.
