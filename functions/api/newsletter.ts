@@ -70,7 +70,18 @@ export const onRequestPost: PagesFunction<Env> = async ({request, env}) => {
       signal: AbortSignal.timeout(10000),
     })
     if (!response.ok) {
-      console.error('Newsletter confirmation request failed', response.status)
+      const error = await response.json().catch(() => null) as {message?: unknown} | null
+      const message = typeof error?.message === 'string' ? error.message : ''
+      const hints = [
+        ['permission', /scope|permission|smtp account|authori[sz]/i],
+        ['template', /template|DOIurl|double.opt.in link/i],
+        ['sender', /sender|DMARC|DKIM/i],
+        ['redirect', /redirect|redirection/i],
+        ['list', /list/i],
+        ['contact', /contact|recipient|email address/i],
+      ] as const
+      const categories = hints.filter(([, pattern]) => pattern.test(message)).map(([category]) => category)
+      console.error('Newsletter confirmation request failed', response.status, categories.join(', ') || 'unclassified')
       return json({ok: false, error: 'Subscription unavailable. Please try again shortly.'}, 502)
     }
     return json({ok: true})
