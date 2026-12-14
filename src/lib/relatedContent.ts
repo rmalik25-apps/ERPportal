@@ -4,6 +4,20 @@ type RelatedLink = {
 }
 
 const guideLinks: Record<string, RelatedLink[]> = {
+  'multi-entity-erp-setup-growing-business-groups': [
+    {href: '/guides/erp-software-australia-market-map-compliance-buyer-guide/', label: 'Australian ERP software buyer guide'},
+    {href: '/compare/business-central-vs-netsuite-growing-businesses/', label: 'Business Central vs NetSuite for Australian businesses'},
+    {href: '/guides/business-central-pricing-australia-licences-budget/', label: 'Business Central pricing and implementation scope'},
+    {href: '/guides/netsuite-pricing-australia-licensing-modules-budget/', label: 'NetSuite pricing and licence-scope checks'},
+    {href: '/guides/wiise-pricing-australia-business-central-budget/', label: 'Wiise pricing and scope checks'},
+    {href: '/guides/first-time-erp-buyers-roadmap/', label: 'ERP implementation plan and decision gates'},
+    {href: '/guides/erp-data-migration-playbook-clean-cutover/', label: 'ERP migration and reconciliation playbook'},
+    {href: '/guides/managing-organisational-change-for-erp/', label: 'ERP roles, training and readiness'},
+    {href: '/blog/erp-implementation-cost-australia-budget-worksheet/', label: 'ERP implementation budget worksheet'},
+    {href: '/#get-guidance', label: 'Discuss group requirements and partner selection'},
+    {href: 'https://learn.microsoft.com/en-us/dynamics365/business-central/finance-consolidated-company-reporting', label: 'Microsoft source: consolidation and elimination process'},
+    {href: 'https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_N268563.html', label: 'Oracle source: OneWorld subsidiaries and licence boundaries'},
+  ],
   'managing-organisational-change-for-erp': [
     {href: '/guides/first-time-erp-buyers-roadmap/', label: 'Australian ERP implementation plan and decision gates'},
     {href: '/guides/erp-governance-owner-led-family-businesses/', label: 'ERP governance for owner-led and family businesses'},
@@ -508,6 +522,7 @@ const guideLinks: Record<string, RelatedLink[]> = {
     {href: '/compare/odoo-vs-business-central/', label: 'Odoo vs Business Central'},
   ],
   'first-time-erp-buyers-roadmap': [
+    {href: '/guides/multi-entity-erp-setup-growing-business-groups/', label: 'Multi-entity ERP setup and group acceptance checks'},
     {href: '/guides/spreadsheet-to-erp-migration-guide/', label: 'Moving from spreadsheets to ERP: scope and trial-load checks'},
     {href: '/guides/managing-organisational-change-for-erp/', label: 'ERP change-management roles, training, and readiness'},
     {href: '/guides/erp-governance-owner-led-family-businesses/', label: 'ERP governance for lean leadership teams'},
